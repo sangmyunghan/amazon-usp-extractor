@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Amazon USP Extractor</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#08080a; --panel:#121216; --panel2:#1a1a20; --line:#26262e;
+    --text:#e0ded8; --muted:#8b8a83; --accent:#22c55e; --accentd:#16a34a;
+  }
+  body{background:var(--bg);color:var(--text);font-family:'Pretendard',-apple-system,BlinkMacSystemFont,sans-serif;min-height:100vh;line-height:1.6}
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-thumb{background:#2c2c34;border-radius:3px}
+  .wrap{max-width:1100px;margin:0 auto;padding:28px 20px 80px}
+  h1{font-size:22px;font-weight:700;letter-spacing:-.3px}
+  h1 .v{font-size:12px;color:var(--muted);font-weight:500;margin-left:8px}
+  .sub{color:var(--muted);font-size:13px;margin-top:4px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:18px}
+  .card h2{font-size:14px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+  input[type=text],input[type=password],select,textarea{
+    width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);
+    border-radius:9px;padding:10px 12px;font-size:13px;font-family:inherit;outline:none}
+  input:focus,select:focus{border-color:var(--accent)}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  .row>div{flex:1;min-width:180px}
+  button{font-family:inherit;cursor:pointer;border:none;border-radius:9px;font-weight:600;font-size:13px;transition:.15s}
+  .btn{background:var(--accent);color:#06140b;padding:10px 18px}
+  .btn:hover{background:var(--accentd)}
+  .btn:disabled{background:#2a2a30;color:#666;cursor:not-allowed}
+  .btn-ghost{background:var(--panel2);color:var(--text);padding:9px 14px;border:1px solid var(--line)}
+  .btn-ghost:hover{border-color:#3a3a44}
+  .btn-sm{padding:6px 12px;font-size:12px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .tab{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px 14px;font-size:13px;display:flex;align-items:center;gap:8px}
+  .tab.active{border-color:var(--accent);background:#10261a}
+  .tab .x{color:var(--muted);font-weight:700;cursor:pointer;padding:0 2px}
+  .tab .x:hover{color:#ef4444}
+  .drop{border:1.5px dashed #34343e;border-radius:12px;padding:26px;text-align:center;color:var(--muted);font-size:13px;transition:.15s;cursor:pointer}
+  .drop.over{border-color:var(--accent);background:#0e1f15;color:var(--text)}
+  .thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .thumb{position:relative;width:80px;height:80px;border-radius:9px;overflow:hidden;border:1px solid var(--line)}
+  .thumb img{width:100%;height:100%;object-fit:cover}
+  .thumb .x{position:absolute;top:2px;right:2px;background:#000a;color:#fff;border-radius:6px;width:18px;height:18px;font-size:12px;line-height:18px;text-align:center}
+  .status{font-size:12px;margin-left:auto;color:var(--muted)}
+  .badge{display:inline-block;font-size:11px;font-weight:600;padding:2px 9px;border-radius:999px;margin-right:6px;margin-bottom:2px}
+  .seg-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px}
+  .seg-table th,.seg-table td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  .seg-table th{background:var(--panel2);color:var(--muted);font-weight:600;font-size:11.5px}
+  .usp-item{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px;background:var(--panel2)}
+  .usp-item .orig{font-size:13px;color:#cfeede;font-style:italic}
+  .usp-item .anal{font-size:12.5px;color:var(--muted);margin-top:6px}
+  .kv{display:grid;grid-template-columns:120px 1fr;gap:6px 14px;font-size:13px;margin-top:6px}
+  .kv .k{color:var(--muted)}
+  .spinner{display:inline-block;width:14px;height:14px;border:2px solid #ffffff44;border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1c1c22;border:1px solid var(--line);color:var(--text);padding:12px 18px;border-radius:10px;font-size:13px;max-width:560px;box-shadow:0 8px 30px #000a;z-index:99}
+  .hint{font-size:11.5px;color:#6b6a63;margin-top:6px;line-height:1.5}
+  .export-bar{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 40%);padding-top:24px;margin-top:24px;display:flex;gap:10px;justify-content:flex-end}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Amazon USP Extractor <span class="v">재구성본 · single file</span></h1>
+  <div class="sub">아마존 상세페이지 캡처를 분석해 USP를 9개 카테고리로 추출하고, 경쟁 제품 비교표를 엑셀로 내보냅니다.</div>
+
+  <div class="card">
+    <h2>① API 설정</h2>
+    <div class="row">
+      <div style="flex:2">
+        <label>Anthropic API Key (이 브라우저에만 저장됩니다)</label>
+        <input type="password" id="apiKey" placeholder="sk-ant-...">
+      </div>
+      <div>
+        <label>모델</label>
+        <select id="model">
+          <option value="claude-sonnet-4-6" selected>claude-sonnet-4-6 (권장)</option>
+          <option value="claude-opus-4-8">claude-opus-4-8 (고성능)</option>
+          <option value="claude-haiku-4-5-20251001">claude-haiku-4-5 (빠름/저렴)</option>
+        </select>
+      </div>
+      <div style="flex:0 0 auto;display:flex;align-items:flex-end">
+        <button class="btn" onclick="saveApi()">저장</button>
+      </div>
+    </div>
+    <div class="hint">키는 코드에 저장되지 않고 이 브라우저의 localStorage에만 보관됩니다. 공용 PC에서는 사용 후 키 칸을 비워 다시 저장하세요.</div>
+  </div>
+
+  <div class="card">
+    <h2>② 제품 / 이미지</h2>
+    <div class="tabs" id="tabs"></div>
+    <div id="panel"></div>
+  </div>
+
+  <div id="results"></div>
+
+  <div class="export-bar">
+    <button class="btn-ghost" id="csvBtn" onclick="exportCSV()" disabled>CSV 내보내기</button>
+    <button class="btn" id="xlsxBtn" onclick="exportExcel()" disabled>엑셀(.xlsx) 내보내기</button>
+  </div>
+</div>
+
+<script>
+const CATS = [
+  {key:'Title 분석',   c:'#f59e0b', bg:'#3a2a08'},
+  {key:'제품 특징',     c:'#3b82f6', bg:'#0e1d3a'},
+  {key:'핵심 성분',     c:'#14b8a6', bg:'#06302b'},
+  {key:'임상/효능',     c:'#a855f7', bg:'#250d3a'},
+  {key:'제형/텍스처',   c:'#ec4899', bg:'#330c22'},
+  {key:'사용법',       c:'#06b6d4', bg:'#062a32'},
+  {key:'인증/수상',     c:'#eab308', bg:'#322b06'},
+  {key:'가격/프로모션', c:'#f97316', bg:'#341706'},
+  {key:'타겟/포지셔닝', c:'#818cf8', bg:'#14163a'},
+];
+
+let products = [];
+let active = 0;
+let pid = 1;
+
+const today = () => new Date().toISOString().slice(0,10);
+const clip = v => { v = (v==null)?'':String(v); return v.length>32000 ? v.slice(0,32000)+' …(잘림)' : v; };
+function parseJSON(text){
+  let t = text.replace(/```json/gi,'').replace(/```/g,'').trim();
+  try { return JSON.parse(t); }
+  catch(e){
+    const m = t.match(/\{[\s\S]*\}/);
+    if(m){ try { return JSON.parse(m[0]); } catch(_){} }
+    throw new Error('JSON 파싱 실패');
+  }
+}
+function fileToB64(file){
+  return new Promise((res,rej)=>{
+    const r=new FileReader();
+    r.onload=()=>res({base64:r.result.split(',')[1], mediaType:(file.type||'image/png'), name:file.name});
+    r.onerror=rej; r.readAsDataURL(file);
+  });
+}
+function showToast(msg, ms=5200){
+  const t=document.createElement('div'); t.className='toast'; t.textContent=msg;
+  document.body.appendChild(t);
+  setTimeout(()=>{ t.style.transition='opacity .4s'; t.style.opacity='0'; setTimeout(()=>t.remove(),400); }, ms);
+}
+
+function saveApi(){
+  localStorage.setItem('aue_key', document.getElementById('apiKey').value.trim());
+  localStorage.setItem('aue_model', document.getElementById('model').value);
+  showToast('저장됐어요.');
+}
+function loadApi(){
+  document.getElementById('apiKey').value = localStorage.getItem('aue_key') || '';
+  const m = localStorage.getItem('aue_model'); if(m) document.getElementById('model').value = m;
+}
+
+function addProduct(){
+  products.push({id:pid++, label:'제품 '+pid, images:[], result:null, status:'idle'});
+  active = products.length-1;
+  renderTabs(); renderPanel(); renderResults();
+}
+function switchProduct(i){ active=i; renderPanel(); }
+function removeProduct(i){
+  products.splice(i,1);
+  if(active>=products.length) active=products.length-1;
+  if(!products.length) addProduct();
+  renderTabs(); renderPanel(); renderResults(); refreshExport();
+}
+function renderTabs(){
+  const el=document.getElementById('tabs');
+  el.innerHTML = products.map((p,i)=>`
+    <div class="tab ${i===active?'active':''}" onclick="switchProduct(${i})">
+      <span>${esc(p.label)}${p.status==='done'?' ✓':''}</span>
+      <span class="x" onclick="event.stopPropagation();removeProduct(${i})">×</span>
+    </div>`).join('') +
+    `<button class="btn-ghost btn-sm" onclick="addProduct()">+ 제품 추가</button>`;
+}
+function renderPanel(){
+  const p = products[active];
+  if(!p){ document.getElementById('panel').innerHTML=''; return; }
+  const el=document.getElementById('panel');
+  el.innerHTML=`
+    <div class="row" style="align-items:flex-end">
+      <div style="flex:2"><label>제품 라벨 (구분용)</label>
+        <input type="text" value="${esc(p.label)}" oninput="products[${active}].label=this.value;renderTabs()"></div>
+      <div style="flex:0 0 auto;display:flex;align-items:center;gap:10px">
+        <button class="btn" id="runBtn" onclick="extract(${active})" ${p.images.length?'':'disabled'}>USP 추출 시작</button>
+        <span class="status" id="pstatus"></span>
+      </div>
+    </div>
+    <div class="drop" id="drop" style="margin-top:12px">
+      이미지를 여기로 드래그하거나 클릭해서 선택 (아마존 타이틀·썸네일·A+ 캡처)
+      <input type="file" id="fileInput" accept="image/*" multiple style="display:none">
+    </div>
+    <div class="thumbs" id="thumbs"></div>
+  `;
+  const drop=document.getElementById('drop'), fi=document.getElementById('fileInput');
+  drop.onclick=()=>fi.click();
+  fi.onchange=e=>handleFiles(e.target.files);
+  drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
+  drop.ondragleave=()=>drop.classList.remove('over');
+  drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');handleFiles(e.dataTransfer.files)};
+  renderThumbs();
+  setStatus(p.status==='loading'?'<span class="spinner"></span> 분석 중...':(p.status==='done'?'완료 ✓':(p.status==='error'?'오류':'')));
+}
+function setStatus(html){ const s=document.getElementById('pstatus'); if(s) s.innerHTML=html; }
+function renderThumbs(){
+  const p=products[active]; const el=document.getElementById('thumbs'); if(!el) return;
+  el.innerHTML = p.images.map((img,i)=>`
+    <div class="thumb">
+      <img src="data:${img.mediaType};base64,${img.base64}">
+      <span class="x" onclick="products[${active}].images.splice(${i},1);renderThumbs();renderPanel()">×</span>
+    </div>`).join('');
+}
+async function handleFiles(files){
+  const p=products[active];
+  for(const f of files){ if(f.type.startsWith('image/')){ p.images.push(await fileToB64(f)); } }
+  renderThumbs(); renderPanel();
+}
+
+function buildPrompt(){
+  return `너는 아마존 화장품/스킨케어 상세페이지 분석가다. 첨부된 캡처 이미지들(타이틀, 썸네일, A+ 콘텐츠)을 분석해 아래 JSON 형식으로만 출력하라. 코드블록·설명·인사말 없이 순수 JSON만 출력한다.
+
+규칙:
+- USP 원문(original, claim)은 반드시 페이지의 영문 원문 그대로 보존한다.
+- 분석(analysis), 전략, 포지셔닝, 인사이트는 모두 한국어로 작성한다. 각 분석은 2~3문장으로 구체적으로.
+- usps의 category는 정확히 다음 중 하나만 사용: "제품 특징","핵심 성분","임상/효능","제형/텍스처","사용법","인증/수상","가격/프로모션","타겟/포지셔닝".
+- title.segments는 아마존 타이틀을 제품명 / 메인 SEO / 서브 SEO / 용량·옵션 으로 분해한다.
+
+{
+  "brand": "브랜드명",
+  "productName": "제품명",
+  "title": {
+    "full": "타이틀 영문 원문 전체",
+    "segments": [
+      {"part":"제품명","text":"영문 원문","keywords":"핵심 키워드","analysis":"한국어 분석"},
+      {"part":"메인 SEO","text":"영문 원문","keywords":"핵심 키워드","analysis":"한국어 분석"},
+      {"part":"서브 SEO","text":"영문 원문","keywords":"핵심 키워드","analysis":"한국어 분석"},
+      {"part":"용량/옵션","text":"영문 원문","keywords":"핵심 키워드","analysis":"한국어 분석"}
+    ],
+    "strategy": "타이틀 SEO 전략 한국어 요약"
+  },
+  "positioning": "전체 포지셔닝 한국어 요약",
+  "target": "타겟 고객 한국어",
+  "visual": "비주얼/패키지/디자인 특징 한국어",
+  "competitiveInsight": "경쟁 인사이트 한국어",
+  "ingredients": [
+    {"nameEn":"성분 영문명","nameKr":"성분 한글명","claim":"성분 관련 영문 클레임 원문","analysis":"한국어 분석"}
+  ],
+  "usps": [
+    {"category":"제품 특징","original":"영문 원문 USP","analysis":"한국어 분석"}
+  ]
+}`;
+}
+
+async function extract(i){
+  const key = (localStorage.getItem('aue_key')||'').trim();
+  const model = localStorage.getItem('aue_model') || document.getElementById('model').value;
+  if(!key){ showToast('먼저 ① API 설정에서 키를 저장하세요.'); return; }
+  const p = products[i];
+  if(!p.images.length){ showToast('이미지를 먼저 추가하세요.'); return; }
+  p.status='loading'; renderTabs(); if(active===i) setStatus('<span class="spinner"></span> 분석 중...');
+  const runBtn=document.getElementById('runBtn'); if(runBtn) runBtn.disabled=true;
+
+  const content = [
+    ...p.images.map(img=>({type:'image', source:{type:'base64', media_type:img.mediaType, data:img.base64}})),
+    {type:'text', text: buildPrompt()}
+  ];
+  try{
+    const resp = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{
+        'content-type':'application/json',
+        'x-api-key':key,
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true'
+      },
+      body: JSON.stringify({ model, max_tokens:8000, messages:[{role:'user',content}] })
+    });
+    if(!resp.ok){
+      const errTxt = await resp.text();
+      throw new Error('API '+resp.status+' : '+errTxt.slice(0,300));
+    }
+    const data = await resp.json();
+    const text = (data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+    p.result = parseJSON(text);
+    if(p.result.productName) p.label = (p.result.brand ? (p.result.brand+' '+p.result.productName) : p.result.productName).slice(0,40);
+    p.status='done';
+  }catch(e){
+    p.status='error';
+    showToast('오류: '+e.message, 8000);
+  }
+  if(runBtn) runBtn.disabled=false;
+  renderTabs(); renderPanel(); renderResults(); refreshExport();
+}
+
+function renderResults(){
+  const el=document.getElementById('results');
+  const done = products.filter(p=>p.status==='done' && p.result);
+  if(!done.length){ el.innerHTML=''; return; }
+  el.innerHTML = done.map(p=>{
+    const r=p.result;
+    const segRows = (r.title&&r.title.segments||[]).map(s=>`
+      <tr><td><b>${esc(s.part)}</b></td><td>${esc(s.text)}</td><td>${esc(s.keywords)}</td><td>${esc(s.analysis)}</td></tr>`).join('');
+    const ing = (r.ingredients||[]).map(g=>`
+      <div class="usp-item">
+        <span class="badge" style="color:#14b8a6;background:#06302b">${esc(g.nameEn)} ${g.nameKr?'· '+esc(g.nameKr):''}</span>
+        <div class="orig">${esc(g.claim)}</div>
+        <div class="anal">${esc(g.analysis)}</div>
+      </div>`).join('');
+    const usps = CATS.filter(c=>c.key!=='Title 분석').map(c=>{
+      const items=(r.usps||[]).filter(u=>u.category===c.key);
+      if(!items.length) return '';
+      return items.map(u=>`
+        <div class="usp-item">
+          <span class="badge" style="color:${c.c};background:${c.bg}">${c.key}</span>
+          <div class="orig">${esc(u.original)}</div>
+          <div class="anal">${esc(u.analysis)}</div>
+        </div>`).join('');
+    }).join('');
+    return `
+    <div class="card">
+      <h2>${esc(r.brand)} ${esc(r.productName)}</h2>
+      <div class="kv">
+        <div class="k">포지셔닝</div><div>${esc(r.positioning)}</div>
+        <div class="k">타겟</div><div>${esc(r.target)}</div>
+        <div class="k">비주얼</div><div>${esc(r.visual)}</div>
+        <div class="k">경쟁 인사이트</div><div>${esc(r.competitiveInsight)}</div>
+      </div>
+      <div style="margin-top:14px"><span class="badge" style="color:#f59e0b;background:#3a2a08">Title 분석</span>
+        <div class="anal" style="margin-top:4px">${esc(r.title&&r.title.strategy)}</div>
+        <table class="seg-table"><tr><th>구분</th><th>원문</th><th>키워드</th><th>분석</th></tr>${segRows}</table>
+      </div>
+      ${ing?`<div style="margin-top:14px"><label>핵심 성분</label>${ing}</div>`:''}
+      <div style="margin-top:14px"><label>USP (카테고리별)</label>${usps}</div>
+    </div>`;
+  }).join('');
+}
+function esc(s){ return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function refreshExport(){
+  const any = products.some(p=>p.status==='done'&&p.result);
+  document.getElementById('xlsxBtn').disabled=!any;
+  document.getElementById('csvBtn').disabled=!any;
+}
+function doneProducts(){ return products.filter(p=>p.status==='done'&&p.result); }
+
+function exportCSV(){
+  const dp=doneProducts(); if(!dp.length){ showToast('완료된 제품이 없습니다.'); return; }
+  const headers=['제품','카테고리','USP 원문(EN)','분석(KR)'];
+  const rows=[];
+  dp.forEach(p=>{ (p.result.usps||[]).forEach(u=>{ rows.push([p.result.productName||p.label, u.category, u.original, u.analysis]); }); });
+  const esc2=v=>{ v=clip(v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
+  const csv='\uFEFF'+[headers,...rows].map(r=>r.map(esc2).join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=`Amazon_USP_${today()}.csv`; a.click();
+  showToast('CSV 다운로드 완료 — 구글 시트에서 [파일 → 가져오기]로 열 수 있어요.');
+}
+
+function exportExcel(){
+  const dp=doneProducts(); if(!dp.length){ showToast('완료된 제품이 없습니다.'); return; }
+  try{
+    const wb=XLSX.utils.book_new();
+    const add=(aoa,name,cols)=>{ const ws=XLSX.utils.aoa_to_sheet(aoa.map(r=>r.map(clip))); if(cols)ws['!cols']=cols.map(w=>({wch:w})); XLSX.utils.book_append_sheet(wb,ws,name); };
+
+    const rep=[['항목','내용']];
+    dp.forEach(p=>{ const r=p.result;
+      rep.push(['── 제품 ──', (r.brand||'')+' '+(r.productName||'')]);
+      rep.push(['포지셔닝', r.positioning]); rep.push(['타겟', r.target]);
+      rep.push(['비주얼', r.visual]); rep.push(['경쟁 인사이트', r.competitiveInsight]);
+      rep.push(['타이틀 전략', r.title&&r.title.strategy]); rep.push(['','']);
+    });
+    add(rep,'전체 리포트',[20,90]);
+
+    const tt=[['제품','구분','원문(EN)','키워드','분석(KR)']];
+    dp.forEach(p=>{ (p.result.title&&p.result.title.segments||[]).forEach(s=>{ tt.push([p.result.productName||p.label, s.part, s.text, s.keywords, s.analysis]); }); });
+    add(tt,'Title 분석',[22,12,55,30,55]);
+
+    const all=[['제품','카테고리','USP 원문(EN)','분석(KR)']];
+    dp.forEach(p=>{ (p.result.usps||[]).forEach(u=>{ all.push([p.result.productName||p.label, u.category, u.original, u.analysis]); }); });
+    add(all,'USP 전체',[22,16,65,55]);
+
+    const cat=[['카테고리','제품','USP 원문(EN)','분석(KR)']];
+    CATS.filter(c=>c.key!=='Title 분석').forEach(c=>{
+      dp.forEach(p=>{ (p.result.usps||[]).filter(u=>u.category===c.key).forEach(u=>{ cat.push([c.key, p.result.productName||p.label, u.original, u.analysis]); }); });
+    });
+    add(cat,'카테고리별',[16,22,65,55]);
+
+    const ing=[['제품','성분(EN)','성분(KR)','클레임 원문(EN)','분석(KR)']];
+    dp.forEach(p=>{ (p.result.ingredients||[]).forEach(g=>{ ing.push([p.result.productName||p.label, g.nameEn, g.nameKr, g.claim, g.analysis]); }); });
+    add(ing,'핵심 성분',[22,24,16,55,55]);
+
+    const compHead=['카테고리', ...dp.map(p=>p.result.productName||p.label)];
+    const comp=[compHead];
+    CATS.forEach(c=>{
+      const row=[c.key];
+      dp.forEach(p=>{
+        if(c.key==='Title 분석'){ row.push((p.result.title&&p.result.title.strategy)||''); }
+        else{
+          const items=(p.result.usps||[]).filter(u=>u.category===c.key)
+            .map(u=>'• '+(u.original||'')+'\n  → '+(u.analysis||'')).join('\n');
+          row.push(items);
+        }
+      });
+      comp.push(row);
+    });
+    add(comp,'제품 비교',[18,...dp.map(()=>60)]);
+
+    const imgs=[['제품','이미지 #','파일명','Media Type','Base64(잘림)']];
+    dp.forEach(p=>{ (p.images||[]).forEach((img,ii)=>{ imgs.push([p.result.productName||p.label, ii+1, img.name||'', img.mediaType, img.base64||'']); }); });
+    add(imgs,'캡처 이미지',[22,8,24,14,100]);
+
+    XLSX.writeFile(wb, `Amazon_USP_Full_${today()}.xlsx`);
+    showToast('엑셀 다운로드 완료 (7개 시트).');
+  }catch(e){ showToast('엑셀 오류: '+e.message, 8000); }
+}
+
+loadApi();
+addProduct();
+</script>
+</body>
+</html>
